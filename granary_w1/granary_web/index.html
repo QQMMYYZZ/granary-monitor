@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="禾仓智控 · 粮仓环境监测平台：接收云平台下行数据，实时呈现仓外环境与仓内空气、粮堆内部传感器数据。">
+  <title>实时总览 · 禾仓智控</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ==================== 侧边栏 ==================== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40">
+          <path d="M20 32V12" stroke="#15382C" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M20 17c-4.6 0-7.2-2.6-7.2-6.2 4.6 0 7.2 2.6 7.2 6.2z" fill="#15382C"/>
+          <path d="M20 17c4.6 0 7.2-2.6 7.2-6.2-4.6 0-7.2 2.6-7.2 6.2z" fill="#15382C"/>
+          <path d="M20 23c-4.6 0-7.2-2.6-7.2-6.2 4.6 0 7.2 2.6 7.2 6.2z" fill="#15382C" opacity=".86"/>
+          <path d="M20 23c4.6 0 7.2-2.6 7.2-6.2-4.6 0-7.2 2.6-7.2 6.2z" fill="#15382C" opacity=".86"/>
+          <path d="M20 29c-4.6 0-7.2-2.6-7.2-6.2 4.6 0 7.2 2.6 7.2 6.2z" fill="#15382C" opacity=".72"/>
+          <path d="M20 29c4.6 0 7.2-2.6 7.2-6.2-4.6 0-7.2 2.6-7.2 6.2z" fill="#15382C" opacity=".72"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">禾仓智控</div>
+        <div class="brand-sub">GRANARY · IOT</div>
+      </div>
+    </div>
+
+    <div class="side-group">
+      <div class="side-label">监测中心</div>
+      <nav class="nav" aria-label="监测中心">
+        <button class="nav-item active" data-view="overview" type="button" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></svg>
+          <span class="nav-text">实时总览</span>
+        </button>
+        <button class="nav-item" data-view="alarms" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="nav-text">报警中心</span>
+          <span class="nav-badge" id="navAlarmBadge">1</span>
+        </button>
+        <button class="nav-item" data-view="history" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 1.9"/><path d="M3.4 9.5 5.6 7.3M3.4 14.5 5.6 16.7" opacity=".55"/></svg>
+          <span class="nav-text">历史记录</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="side-spacer"></div>
+
+    <div class="gateway-card">
+      <div class="gw-top">
+        <span class="gw-title"><i class="dot ok pulse"></i>云端链路</span>
+        <span class="gw-state">在线</span>
+      </div>
+      <div class="gw-row"><span>云平台</span><b>MQTT 已连接</b></div>
+      <div class="gw-row"><span>路由器</span><b>Wi-Fi 在线</b></div>
+      <div class="gw-row"><span>网关</span><b>ESP32 运行中</b></div>
+      <div class="gw-row"><span>检测节点</span><b id="nodeOnlineSide">— / 2 在线</b></div>
+      <div class="gw-latency">
+        <div class="gw-latency-num"><span>上行延迟</span><strong id="sideLatency">38</strong><small>ms</small></div>
+        <div class="bars" id="latencyBars" aria-hidden="true">
+          <i style="height:7px"></i><i style="height:11px"></i><i style="height:15px"></i><i style="height:10px"></i><i class="dim" style="height:5px"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-foot">粮安工程 · 智慧粮库监测终端<br><span>v2.5.0</span></div>
+  </aside>
+
+  <!-- ==================== 主区域 ==================== -->
+  <div class="main-wrap">
+
+    <header class="topbar">
+      <div class="title-line">
+        <h1 id="pageTitle">实时总览</h1>
+        <span class="title-sep" aria-hidden="true"></span>
+        <p id="pageSub">1号平房仓 · 仓内仓外环境一体化监测</p>
+      </div>
+      <div class="topbar-right">
+        <div class="clock" aria-label="当前时间">
+          <strong id="clockTime">10:18:32</strong>
+          <span id="clockDate">2026年12月15日 周二</span>
+        </div>
+        <div class="stream-chip" id="streamChip"><i class="dot ok pulse"></i><span id="streamChipText">云平台 · 接收中</span></div>
+        <button class="btn-ghost" id="toggleStreamBtn" type="button" aria-label="暂停数据接收">
+          <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>
+          <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>
+          <span id="toggleStreamText">暂停</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ============================================================
+           视图一：实时总览
+      ============================================================ -->
+      <section class="view active" id="view-overview" aria-label="实时总览">
+
+        <!-- 数据链路 -->
+        <section class="linkbar card" aria-label="数据链路拓扑">
+          <div class="linkbar-head">
+            <span class="linkbar-kicker">DATA LINK</span>
+            <strong>数据链路</strong>
+          </div>
+          <div class="topo-flow">
+            <div class="topo-node">
+              <span class="topo-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.3 19a4.3 4.3 0 0 0 .5-8.57A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 19h10.3z"/></svg></span>
+              <div class="topo-text"><b>云平台</b><small><i class="dot ok"></i>MQTT · 已连接 · <span id="topoLatency">38</span> ms</small></div>
+            </div>
+            <div class="topo-link" aria-hidden="true"><span></span></div>
+            <div class="topo-node">
+              <span class="topo-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 17h.01M11 17h.01"/><path d="M12 13V9.5"/><path d="M8.2 6.8a5.4 5.4 0 0 1 7.6 0"/><path d="M5.6 4.2a9 9 0 0 1 12.8 0"/></svg></span>
+              <div class="topo-text"><b>路由器 · 网关</b><small><i class="dot ok"></i>ESP32 · WiFi 直连 MQTT</small></div>
+            </div>
+            <div class="topo-link split" aria-hidden="true"><span></span></div>
+            <div class="topo-group">
+              <div class="topo-group-title"><span>检测节点</span><em id="nodeOnlineTopo">— / 2 在线</em></div>
+              <div class="topo-chips">
+                <div class="topo-chip" id="topoChipOutdoor"><i class="dot ok"></i><span>仓外环境检测节点</span><em>正常</em></div>
+                <div class="topo-chip warn" id="topoChipIndoor"><i class="dot warn"></i><span>仓内环境检测节点</span><em id="topoIndoorNote">1 预警</em></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 主要数据网格 -->
+        <div class="dash-grid">
+
+          <!-- 仓内节点 -->
+          <article class="card node-card indoor-card" aria-labelledby="indoorTitle">
+            <header class="card-head">
+              <div class="card-head-left">
+                <span class="card-icon green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9.5L12 4l9 5.5V21"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg></span>
+                <div>
+                  <h2 id="indoorTitle">仓内环境检测节点</h2>
+                  <p>仓内节点 · 通信模块在线（-58 dBm）· 报警模块就绪</p>
+                </div>
+              </div>
+              <span class="pill warn" id="indoorPill"><i class="dot warn"></i>1 项预警</span>
+            </header>
+
+            <div class="indoor-body">
+              <!-- 仓内空气 -->
+              <section class="zone zone-air" aria-labelledby="airZoneTitle">
+                <div class="zone-head">
+                  <span class="zone-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7a2.5 2.5 0 1 1-2.5 2.5"/></svg></span>
+                  <div class="zone-title">
+                    <h3 id="airZoneTitle">仓内空气</h3>
+                    <p>SHT30 温湿度采集 · 检测仓内空气</p>
+                  </div>
+                </div>
+
+                <div class="air-metrics">
+                  <div class="air-metric" data-metric="airTemp" title="仓内空气温度 · SHT30 温湿度传感器 · 预警区间 10~25°C，≥25°C 自动开风机，>35°C 报警">
+                    <div class="am-top"><span>空气温度</span><span class="tag" data-status-tag>适宜</span></div>
+                    <div class="am-value"><span data-val="airTemp">16.4</span><small>°C</small></div>
+                    <div class="am-foot">
+                      <span data-foot="airTemp" data-foot-prefix="SHT30 · 预警 ">SHT30 · 预警 10–25°C</span>
+                      <svg class="spark" data-spark="airTemp" viewBox="0 0 70 24" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                    </div>
+                  </div>
+
+                  <div class="soft-line" aria-hidden="true"></div>
+
+                  <div class="air-metric" data-metric="airHum" title="仓内空气相对湿度 · SHT30 温湿度传感器 · 适宜区间 40~65%RH，>70%RH 报警并开风机">
+                    <div class="am-top"><span>相对湿度</span><span class="tag" data-status-tag>适宜</span></div>
+                    <div class="am-value"><span data-val="airHum">58</span><small>%RH</small></div>
+                    <div class="rh-track" aria-hidden="true"><div class="rh-zone"></div><i data-rh-marker style="left:58%"></i></div>
+                    <div class="am-foot">
+                      <span data-foot="airHum" data-foot-prefix="SHT30 · 适宜 ">SHT30 · 适宜 40–65%RH</span>
+                      <svg class="spark" data-spark="airHum" viewBox="0 0 70 24" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                    </div>
+                  </div>
+
+                </div>
+              </section>
+
+              <!-- 粮堆内部 -->
+              <section class="zone zone-grain" aria-labelledby="grainZoneTitle">
+                <div class="zone-head">
+                  <span class="zone-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></span>
+                  <div class="zone-title">
+                    <h3 id="grainZoneTitle">粮堆内部</h3>
+                    <p>粮食水分 · O₂ · CO₂ · 上下层温度｜5 路传感器检测粮堆内部</p>
+                  </div>
+                </div>
+
+                <div class="grain-grid">
+                  <div class="sensor-tile" data-tile="moisture" title="粮食水分含量 · 电容式插针水分传感器 · >13.5% 预警开风机，>16% 报警">
+                    <div class="tile-top">
+                      <span class="tile-name"><span class="tile-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7S5.5 9.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 9.2 12 2.7 12 2.7z"/></svg></span>粮食水分</span>
+                      <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                    </div>
+                    <div class="tile-mid">
+                      <span class="tile-value" data-val="moisture">13.7</span><span class="tile-unit">%</span>
+                      <svg class="spark" data-spark="moisture" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                    </div>
+                    <div class="tile-foot"><span data-foot="moisture" data-foot-prefix="电容式 · ">电容式 · ≤ 13.5%</span><span class="tile-delta" data-delta="moisture">↑ 0.02</span></div>
+                  </div>
+
+                  <div class="sensor-tile" data-tile="o2" title="仓内氧气浓度 · MQ-135 气体传感器模拟量换算 · 安全区间 19.5~23.5%">
+                    <div class="tile-top">
+                      <span class="tile-name"><span class="tile-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.2"/><circle cx="15" cy="12" r="5.2"/></svg></span>O₂ 浓度</span>
+                      <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                    </div>
+                    <div class="tile-mid">
+                      <span class="tile-value" data-val="o2">20.4</span><span class="tile-unit">%</span>
+                      <svg class="spark" data-spark="o2" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                    </div>
+                    <div class="tile-foot"><span data-foot="o2" data-foot-prefix="MQ-135 · ">MQ-135 · 19.5–23.5%</span><span class="tile-delta" data-delta="o2">↑ 0.1</span></div>
+                  </div>
+
+                  <div class="sensor-tile" data-tile="co2" title="粮堆内部二氧化碳浓度 · JW01-CO2 NDIR 红外传感器 · 量程 0~5000 ppm · 安全线 1200 ppm">
+                    <div class="tile-top">
+                      <span class="tile-name"><span class="tile-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.3 18a4.2 4.2 0 0 0 .5-8.37A5.8 5.8 0 0 0 6.5 9.1 4.4 4.4 0 0 0 7.2 18h10.1z"/><path d="M8 21h8"/></svg></span>CO₂ 浓度</span>
+                      <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                    </div>
+                    <div class="tile-mid">
+                      <span class="tile-value" data-val="co2">860</span><span class="tile-unit">ppm</span>
+                      <svg class="spark" data-spark="co2" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                    </div>
+                    <div class="tile-foot"><span data-foot="co2" data-foot-prefix="JW01-CO2 · ">JW01-CO2 · ≤ 1200ppm</span><span class="tile-delta" data-delta="co2">↑ 12</span></div>
+                  </div>
+
+                  <div class="sensor-tile" data-tile="grainTempTop" title="粮堆上层温度 · DS18B20 防水探头（上层测点）· 适宜区间 0~25°C">
+                    <div class="tile-top">
+                      <span class="tile-name"><span class="tile-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v8"/><path d="M18 5h3M18 8h2"/></svg></span>上层粮温</span>
+                      <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                    </div>
+                    <div class="tile-mid">
+                      <span class="tile-value" data-val="grainTempTop">15.6</span><span class="tile-unit">°C</span>
+                      <svg class="spark" data-spark="grainTempTop" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                    </div>
+                    <div class="tile-foot"><span data-foot="grainTempTop" data-foot-prefix="上层测点 · ">上层测点 · 0–25°C</span><span class="tile-delta" data-delta="grainTempTop">↑ 0</span></div>
+                  </div>
+
+                  <div class="sensor-tile" data-tile="grainTempBot" title="粮堆下层温度 · DS18B20 防水探头（下层测点）· 适宜区间 0~25°C">
+                    <div class="tile-top">
+                      <span class="tile-name"><span class="tile-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v8"/><path d="M18 12h3M18 15h2"/></svg></span>下层粮温</span>
+                      <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                    </div>
+                    <div class="tile-mid">
+                      <span class="tile-value" data-val="grainTempBot">13.9</span><span class="tile-unit">°C</span>
+                      <svg class="spark" data-spark="grainTempBot" viewBox="0 0 64 26" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                    </div>
+                    <div class="tile-foot"><span data-foot="grainTempBot" data-foot-prefix="下层测点 · ">下层测点 · 0–25°C</span><span class="tile-delta" data-delta="grainTempBot">↑ 0</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </article>
+
+          <!-- 仓外节点 -->
+          <article class="card node-card outdoor-card" aria-labelledby="outdoorTitle">
+            <header class="card-head">
+              <div class="card-head-left">
+                <span class="card-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+                <div>
+                  <h2 id="outdoorTitle">仓外环境检测节点</h2>
+                  <p>通信模块 -64 dBm · 报警模块就绪</p>
+                </div>
+              </div>
+              <span class="pill ok" id="outdoorPill"><i class="dot ok"></i>运行正常</span>
+            </header>
+
+            <div class="outdoor-body">
+              <div class="outdoor-pair">
+                <div class="stat-block" data-metric="outTemp" title="仓外空气温度 · SHT40 防水型温湿度传感器 · 精度 ±0.3°C">
+                  <div class="sb-top">
+                    <span class="tile-name"><span class="tile-ico blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 9v8"/></svg></span>仓外温度</span>
+                    <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                  </div>
+                  <div class="sb-value"><span data-val="outTemp">7.8</span><small>°C</small></div>
+                  <div class="sb-foot">
+                    <span>SHT40 · 防水型</span>
+                    <svg class="spark" data-spark="outTemp" viewBox="0 0 46 20" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                  </div>
+                </div>
+
+                <div class="stat-block" data-metric="outHum" title="仓外空气相对湿度 · SHT40 防水型温湿度传感器 · 精度 ±2% RH">
+                  <div class="sb-top">
+                    <span class="tile-name"><span class="tile-ico blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7S5.5 9.2 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 9.2 12 2.7 12 2.7z"/></svg></span>仓外湿度</span>
+                    <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                  </div>
+                  <div class="sb-value"><span data-val="outHum">52</span><small>%RH</small></div>
+                  <div class="sb-foot">
+                    <span>SHT40 · 防水型</span>
+                    <svg class="spark" data-spark="outHum" viewBox="0 0 46 20" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="water-block" data-metric="water" title="仓外积水深度 · 电极式水位传感器 · 量程 0–3 cm，1 cm 报警">
+                <div class="water-wave" aria-hidden="true">
+                  <svg viewBox="0 0 380 60" preserveAspectRatio="none">
+                    <path d="M0 34 C 40 22, 70 46, 112 34 S 184 20, 228 34 S 300 46, 380 30 L380 60 L0 60 Z" fill="rgba(108,173,196,.20)"/>
+                    <path d="M0 42 C 48 52, 86 30, 132 42 S 212 52, 256 40 S 334 30, 380 42 L380 60 L0 60 Z" fill="rgba(75,143,170,.15)"/>
+                  </svg>
+                </div>
+                <div class="water-top">
+                  <span class="tile-name"><span class="tile-ico blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 14c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg></span>积水深度检测</span>
+                  <div class="water-top-right">
+                    <span class="mini-model">电极式</span>
+                    <span class="tile-status" data-tile-status><i class="dot"></i>正常</span>
+                  </div>
+                </div>
+                <div class="water-main">
+                  <div class="wb-value-wrap">
+                    <div class="wb-value"><span data-val="water">0.0</span><small>cm</small></div>
+                    <p class="wb-note" id="waterNote">地面干燥，无积水</p>
+                  </div>
+                  <div class="water-gauge" aria-hidden="true">
+                    <div class="wg-labels"><span>0</span><span>1 报警</span><span>3 cm</span></div>
+                    <div class="wg-track">
+                      <div class="wg-warn"></div>
+                      <div class="wg-alarm"></div>
+                      <i class="wg-marker" data-water-marker style="left:3%"></i>
+                    </div>
+                    <div class="wg-foot"><span>当前 <b data-val="water">0.0</b> cm</span><span>量程 0–3 cm</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- 数据趋势 -->
+          <article class="card trend-card" aria-labelledby="trendTitle">
+            <header class="card-head trend-head">
+              <div class="card-head-left">
+                <span class="card-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-5 4 3 5-7"/></svg></span>
+                <div>
+                  <h2 id="trendTitle">数据趋势</h2>
+                  <p id="trendSub">最近 24 小时 · 实时数据每 5 秒刷新</p>
+                </div>
+              </div>
+              <div class="trend-controls">
+                <div class="seg" id="metricSeg" role="tablist" aria-label="选择趋势指标">
+                  <button class="active" data-metric-key="moisture" type="button" role="tab" aria-selected="true">粮食水分</button>
+                  <button data-metric-key="co2" type="button" role="tab" aria-selected="false">CO₂ 浓度</button>
+                  <button data-metric-key="grainTempTop" type="button" role="tab" aria-selected="false">上层粮温</button>
+                  <button data-metric-key="grainTempBot" type="button" role="tab" aria-selected="false">下层粮温</button>
+                  <button data-metric-key="airHum" type="button" role="tab" aria-selected="false">仓内湿度</button>
+                </div>
+                <div class="seg range-seg" id="rangeSeg" role="tablist" aria-label="选择时间范围">
+                  <button data-range="1" type="button" role="tab" aria-selected="false">1小时</button>
+                  <button data-range="6" type="button" role="tab" aria-selected="false">6小时</button>
+                  <button class="active" data-range="24" type="button" role="tab" aria-selected="true">24小时</button>
+                </div>
+              </div>
+            </header>
+
+            <div class="trend-stats" id="trendStats" aria-live="off"></div>
+
+            <div class="chart-wrap" id="chartWrap">
+              <canvas id="trendChart" role="img" aria-label="粮情数据趋势图"></canvas>
+              <div class="chart-tip" id="chartTip" hidden></div>
+              <div class="chart-empty" id="chartEmpty" hidden>暂无数据</div>
+            </div>
+          </article>
+
+          <!-- 报警与预警 -->
+          <article class="card alarm-card" aria-labelledby="alarmTitle">
+            <header class="card-head">
+              <div class="card-head-left">
+                <span class="card-icon red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+                <div>
+                  <h2 id="alarmTitle">报警与预警</h2>
+                  <p id="alarmMeta">报警模块实时联动 · 1 项待处置</p>
+                </div>
+              </div>
+              <button class="link-btn" data-goto="alarms" type="button">全部记录<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            </header>
+
+            <div class="alarm-list" id="overviewAlarms"></div>
+
+            <div class="recent-head"><span>最近动态</span><span id="recentCount">3 条</span></div>
+            <ul class="recent-list" id="recentList"></ul>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============================================================
+           视图二：报警中心
+      ============================================================ -->
+      <section class="view" id="view-alarms" aria-label="报警中心">
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="sum-ico amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+            <div><span class="sum-label">当前预警</span><div class="sum-value"><strong id="sumActive">1</strong><small>项</small></div></div>
+          </div>
+          <div class="summary-card">
+            <span class="sum-ico red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+            <div><span class="sum-label">待处置</span><div class="sum-value"><strong id="sumPending">1</strong><small>项</small></div></div>
+          </div>
+          <div class="summary-card">
+            <span class="sum-ico green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <div><span class="sum-label">今日已确认</span><div class="sum-value"><strong id="sumAcked">1</strong><small>项</small></div></div>
+          </div>
+          <div class="summary-card">
+            <span class="sum-ico blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span>
+            <div><span class="sum-label">检测节点在线</span><div class="sum-value"><strong id="alarmNodeOnline">—</strong><small>/ 2 个节点</small></div></div>
+          </div>
+        </div>
+
+        <div class="alarm-layout">
+          <article class="card alarm-detail-card">
+            <header class="card-head">
+              <div class="card-head-left">
+                <span class="card-icon red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+                <div>
+                  <h2>当前报警</h2>
+                  <p>按报警等级排序 · 报警解除前确认后仍持续跟踪</p>
+                </div>
+              </div>
+              <span class="count-chip" id="alarmDetailCount">1 项</span>
+            </header>
+            <div class="alarm-detail-list" id="alarmDetailList"></div>
+
+            <div class="fan-panel" id="fanPanel">
+              <div class="fp-head">
+                <span class="fp-title">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c0-3 1.2-6 4-6s3 4 .5 5.5"/><path d="M12 12c3 0 6 1.2 6 4s-4 3-5.5.5"/><path d="M12 12c0 3-1.2 6-4 6s-3-4-.5-5.5"/><path d="M12 12c-3 0-6-1.2-6-4s4-3 5.5-.5"/><circle cx="12" cy="12" r="1.6"/></svg>
+                  通风风机控制
+                </span>
+                <span class="fp-state" id="fanStateChip"><i class="dot"></i><span id="fanStateText">待机 · 未下发</span></span>
+              </div>
+              <p class="fp-note">双路继电器（GPIO13 / GPIO25）低电平触发，经 5V 光耦隔离驱动 12V 轴流风机；指令由服务器通过 MQTT 下发至仓内节点 esp32_001，主题 granary/esp32_001/cmd。手动开启/关闭 10 分钟后自动回到自动模式。</p>
+              <div class="fp-actions">
+                <button class="fp-btn on" id="fanOnBtn" type="button">开启风机</button>
+                <button class="fp-btn off" id="fanOffBtn" type="button">关闭风机</button>
+                <button class="fp-btn auto" id="fanAutoBtn" type="button">自动模式</button>
+              </div>
+              <div class="fp-foot" id="fanFoot">最近下发：—</div>
+              <div class="fp-chain">
+                <span><i class="dot"></i>双路光耦继电器 就绪</span>
+                <span><i class="dot"></i>预警自启 · 报警鸣响</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="card rules-card">
+            <header class="card-head">
+              <div class="card-head-left">
+                <span class="card-icon green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="14" cy="18" r="1.6"/></svg></span>
+                <div>
+                  <h2>预警规则</h2>
+                  <p>10 路采集通道 · 预警 / 报警两级阈值</p>
+                </div>
+              </div>
+              <button class="thr-open-btn" id="openThrBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+                修改阈值
+              </button>
+            </header>
+            <div class="rules-list" id="rulesList"></div>
+          </article>
+        </div>
+
+        <article class="card timeline-card">
+          <header class="card-head">
+            <div class="card-head-left">
+              <span class="card-icon amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
+              <div>
+                <h2>处置与事件记录</h2>
+                <p>报警触发、确认处置与恢复记录</p>
+              </div>
+            </div>
+          </header>
+          <div class="event-timeline" id="eventTimeline"></div>
+        </article>
+      </section>
+
+
+
+
+      <!-- ============================================================
+           视图三：历史记录
+      ============================================================ -->
+      <section class="view" id="view-history" aria-label="历史记录">
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="sum-ico blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.4"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></span>
+            <div><span class="sum-label">统计窗口</span><div class="sum-value"><strong id="histWindow">7</strong><small>天</small></div></div>
+          </div>
+          <div class="summary-card">
+            <span class="sum-ico green"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg></span>
+            <div><span class="sum-label">累计样本</span><div class="sum-value"><strong id="histSamples">—</strong><small>条</small></div></div>
+          </div>
+          <div class="summary-card">
+            <span class="sum-ico amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="14" cy="18" r="1.6"/></svg></span>
+            <div><span class="sum-label">覆盖监测项</span><div class="sum-value"><strong id="histChannels">10</strong><small>项</small></div></div>
+          </div>
+          <div class="summary-card">
+            <span class="sum-ico red"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 1.9"/></svg></span>
+            <div><span class="sum-label">最近记录</span><div class="sum-value"><strong class="sum-time" id="histLatest">—</strong></div></div>
+          </div>
+        </div>
+
+        <article class="card hist-card">
+          <header class="card-head">
+            <div class="card-head-left">
+              <span class="card-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-5 4 3 5-7 4 4"/><path d="M3 21h18"/></svg></span>
+              <div>
+                <h2>监测数值历史</h2>
+                <p>按小时聚合 · 曲线含小时均值与波动区间，表格为日均值</p>
+              </div>
+            </div>
+            <div class="hist-tools">
+              <div class="hist-seg" id="histDays">
+                <button type="button" data-days="1">24 小时</button>
+                <button type="button" data-days="7" class="active">7 天</button>
+                <button type="button" data-days="30">30 天</button>
+              </div>
+              <button class="hist-export" id="histExport" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4 19h16"/></svg>
+                导出 CSV
+              </button>
+            </div>
+          </header>
+
+          <div class="hist-tabs" id="histTabs" role="tablist" aria-label="监测项选择"></div>
+
+          <div class="hist-chart-panel">
+            <div class="hist-chart-head">
+              <span class="hc-title" id="histChartTitle">—</span>
+              <span class="hc-legend"><i class="hl-band"></i>波动区间<i class="hl-line"></i>小时均值</span>
+            </div>
+            <div class="hist-chart" id="histChart"></div>
+          </div>
+
+          <div class="hist-table-wrap">
+            <table class="hist-table" id="histTable"></table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     阈值设置弹窗
+============================================================ -->
+<div class="thr-modal" id="thrModal" aria-hidden="true">
+  <div class="thr-backdrop" data-thr-close="1"></div>
+  <div class="thr-panel" role="dialog" aria-modal="true" aria-labelledby="thrTitle">
+    <header class="thr-head">
+      <div>
+        <h3 id="thrTitle">传感器阈值设置</h3>
+        <p>预警阈值应比报警阈值更靠近正常区间；保存后立即生效，并同步到报警判定与曲线参考线</p>
+      </div>
+      <button class="thr-x" id="thrCloseBtn" type="button" aria-label="关闭">&times;</button>
+    </header>
+    <div class="thr-body" id="thrBody"></div>
+    <footer class="thr-foot">
+      <button class="thr-btn ghost" id="thrResetBtn" type="button">恢复默认</button>
+      <span class="thr-msg" id="thrMsg"></span>
+      <button class="thr-btn primary" id="thrSaveBtn" type="button">保存并生效</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
